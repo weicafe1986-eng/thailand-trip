@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>泰國曼谷-清邁 9日遊</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- PWA 設定 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #44403c; /* stone-700 */
+            /* 防止 iOS 橡皮筋捲動效果，讓它更像 App */
+            overscroll-behavior-y: none; 
+        }
+
+        /* Custom Scrollbar */
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            height: 250px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased pb-20 select-none"> <!-- select-none 防止長按選取文字 -->
+
+    <!-- Hero Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm pt-safe-top">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold text-stone-800 tracking-tight">🇹🇭 泰國 • 曼谷 & 清邁</h1>
+                <p class="text-xs text-stone-500 font-medium mt-1">2025.01.11 - 2025.01.19 (9天8夜)</p>
+            </div>
+            <!-- Install Button (Hidden by default, shown by JS) -->
+            <button id="installBtn" class="hidden text-sm bg-stone-800 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                📲 安裝 App
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6 space-y-8">
+
+        <!-- Currency Converter Section -->
+        <section class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg">
+            <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                💱 匯率計算機 <span class="text-xs font-normal opacity-80">(預設 1 THB ≈ 0.92 TWD)</span>
+            </h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium opacity-80 mb-1">泰銖 (THB)</label>
+                    <input type="number" id="thbInput" placeholder="0" oninput="convertCurrency('thb')" 
+                        class="w-full bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white placeholder-white/50 focus:outline-none focus:bg-white/30 transition text-lg font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium opacity-80 mb-1">台幣 (TWD)</label>
+                    <input type="number" id="twdInput" placeholder="0" oninput="convertCurrency('twd')" 
+                        class="w-full bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white placeholder-white/50 focus:outline-none focus:bg-white/30 transition text-lg font-mono">
+                </div>
+            </div>
+        </section>
+
+        <!-- Top Section: Chart & Checklist -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Budget Section -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-stone-800">💰 預算估算</h2>
+                    <span class="text-xs font-medium bg-stone-100 text-stone-600 px-2 py-1 rounded-full">總計: 71,000 THB</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Checklist Section -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-stone-100 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-stone-800">📝 行前檢查清單</h2>
+                    <span class="text-xs text-stone-400">點擊完成</span>
+                </div>
+                <div id="checklist-container" class="space-y-1 overflow-y-auto max-h-[250px] hide-scroll pr-1">
+                    <!-- Javascript will inject items here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Itinerary Section -->
+        <section>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-stone-800">📅 每日行程</h2>
+            </div>
+            
+            <!-- Date Tabs (Scrollable) -->
+            <div class="sticky top-[73px] z-40 bg-[#fafaf9]/95 backdrop-blur-sm pt-2 pb-4 -mx-4 px-4 md:mx-0 md:px-0">
+                <div id="date-tabs" class="flex space-x-3 overflow-x-auto hide-scroll pb-1">
+                    <!-- Javascript will inject tabs here -->
+                </div>
+            </div>
+
+            <!-- Day Detail View -->
+            <div id="day-detail-container" class="min-h-[400px]">
+                <!-- Javascript will inject detail content here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-4xl mx-auto px-4 py-8 text-center text-stone-400 text-sm pb-safe-bottom">
+        <p>祝旅途愉快! Have a nice trip to Thailand.</p>
+    </footer>
+
+    <script>
+        // --- PWA Registration ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('Service Worker registered', reg))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+
+        // Install Prompt Logic
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden'); // Show button
+        });
+
+        installBtn.addEventListener('click', (e) => {
+            installBtn.classList.add('hidden');
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('User accepted the A2HS prompt');
+                }
+                deferredPrompt = null;
+            });
+        });
+
+        // --- Currency Logic ---
+        const EXCHANGE_RATE = 0.92; // 1 THB = 0.92 TWD (Approximation)
+
+        function convertCurrency(source) {
+            const thbInput = document.getElementById('thbInput');
+            const twdInput = document.getElementById('twdInput');
+
+            if (source === 'thb') {
+                const thb = parseFloat(thbInput.value);
+                if (!isNaN(thb)) {
+                    twdInput.value = (thb * EXCHANGE_RATE).toFixed(0);
+                } else {
+                    twdInput.value = '';
+                }
+            } else {
+                const twd = parseFloat(twdInput.value);
+                if (!isNaN(twd)) {
+                    thbInput.value = (twd / EXCHANGE_RATE).toFixed(0);
+                } else {
+                    thbInput.value = '';
+                }
+            }
+        }
+
+        // --- Data ---
+        // Updated Budget Data
+        const budgetData = {
+            labels: ['住宿 (BKK/PTY/CNX)', '交通 (機票/包車)', '餐飲 & 咖啡', '門票 & 活動', '購物 & 預備金'],
+            data: [25000, 18000, 15000, 5000, 8000],
+            colors: ['#f59e0b', '#3b82f6', '#f43f5e', '#10b981', '#a78bfa']
+        };
+
+        const checklistItems = [
+            { id: 'hotel', text: '確認清邁住宿 (1/16 - 1/19)', urgent: false, checked: true },
+            { id: 'car', text: '預訂曼谷-芭達雅包車 (1/13 & 1/14)', urgent: true, checked: false },
+            { id: 'sim', text: '購買泰國 SIM 卡 / eSIM', urgent: false, checked: true },
+            { id: 'restaurant', text: '預訂餐廳 (Above Eleven, The Deck)', urgent: false, checked: false },
+            { id: 'dress', text: '準備大皇宮/寺廟服裝 (長褲/有袖上衣)', urgent: false, checked: false },
+            { id: 'tickets', text: '線上購買 SkyWalk / 真理寺門票', urgent: false, checked: false },
+            { id: 'insurance', text: '購買旅遊保險', urgent: false, checked: true },
+            { id: 'exchange', text: '換匯 (泰銖現金)', urgent: false, checked: false }
+        ];
+
+        // Helper to generate map links
+        const getMapLink = (query) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+        const itineraryData = [
+            {
+                date: '1/11 (日)',
+                location: '曼谷',
+                stay: 'The Standard, BKK',
+                mode: '獨旅',
+                events: [
+                    { 
+                        time: '07:00', 
+                        title: '抵達 BKK', 
+                        desc: '華航抵達，辦理入境手續', 
+                        type: 'transport',
+                        transport: '機場快線 (ARL) 至 Phaya Thai 轉 BTS',
+                        cost: '約 45-150 THB',
+                        link: 'https://www.bangkokairportonline.com/',
+                        map: getMapLink('Suvarnabhumi Airport')
+                    },
+                    { 
+                        time: '09:00', 
+                        title: 'Mahanakhon SkyWalk', 
+                        desc: '飯店寄放行李，晨間城市美景攝影', 
+                        type: 'photo',
+                        transport: 'BTS Chong Nonsi Exit 3',
+                        cost: '門票約 880 THB',
+                        link: 'https://kingpowermahanakhon.co.th/',
+                        map: getMapLink('King Power Mahanakhon')
+                    },
+                    { 
+                        time: '11:30', 
+                        title: 'Factory Coffee', 
+                        desc: '冠軍咖啡師坐鎮。午餐輕食', 
+                        type: 'coffee',
+                        transport: 'BTS Phaya Thai 步行 5 分鐘',
+                        cost: '咖啡約 150 THB',
+                        link: 'https://factorycoffee.net/',
+                        map: getMapLink('Factory Coffee Bangkok')
+                    },
+                    { 
+                        time: '14:30', 
+                        title: 'Warehouse 30', 
+                        desc: 'Charoenkrung 創意設計聚落', 
+                        type: 'design',
+                        transport: 'Grab 或 BTS Saphan Taksin 轉船',
+                        cost: '免費入場',
+                        link: 'https://www.facebook.com/TheWarehouse30/',
+                        map: getMapLink('Warehouse 30')
+                    },
+                    { 
+                        time: '19:30', 
+                        title: 'Above Eleven', 
+                        desc: '高空景觀晚餐 (祕魯日式料理)', 
+                        type: 'food',
+                        transport: 'BTS Nana 步行 10 分鐘 (Soi 11)',
+                        cost: '約 1500-2000 THB',
+                        link: 'https://aboveeleven.com/bangkok/',
+                        map: getMapLink('Above Eleven Bangkok')
+                    }
+                ]
+            },
+            {
+                date: '1/12 (一)',
+                location: '曼谷',
+                stay: 'The Standard, BKK',
+                mode: '獨旅 -> 會友',
+                events: [
+                    { 
+                        time: '09:00', 
+                        title: '臥佛寺 & 大皇宮', 
+                        desc: '經典泰式建築。需注意服裝儀容', 
+                        type: 'photo',
+                        transport: 'MRT Sanam Chai 或 昭披耶河交通船',
+                        cost: '門票 200/500 THB',
+                        link: 'https://www.royalgrandpalace.th/en/home',
+                        map: getMapLink('The Grand Palace')
+                    },
+                    { 
+                        time: '12:30', 
+                        title: 'Sarnies Bangkok', 
+                        desc: '老屋改造工業風咖啡廳', 
+                        type: 'coffee',
+                        transport: 'BTS Saphan Taksin 步行/Grab',
+                        cost: '餐點約 300-500 THB',
+                        link: 'https://sarnies.com/Bangkok',
+                        map: getMapLink('Sarnies Bangkok')
+                    },
+                    { 
+                        time: '15:30', 
+                        title: 'Ari 阿里區 (Gump)', 
+                        desc: '網美與潮流咖啡廳探勘', 
+                        type: 'design',
+                        transport: 'BTS Ari',
+                        cost: '視店家而定',
+                        link: 'https://www.facebook.com/GumpAri/',
+                        map: getMapLink('Gump Ari')
+                    },
+                    { 
+                        time: '19:30', 
+                        title: 'The Deck by Arun Residence', 
+                        desc: '鄭王廟夜景晚餐', 
+                        type: 'food',
+                        transport: 'MRT Sanam Chai 步行或 Grab',
+                        cost: '約 800-1500 THB',
+                        link: 'http://www.arunresidence.com/dining/',
+                        map: getMapLink('The Deck by Arun Residence')
+                    }
+                ]
+            },
+            {
+                date: '1/13 (二)',
+                location: '曼谷 -> 芭達雅',
+                stay: 'Cape Dara Resort',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '09:30', 
+                        title: 'Blue Whale Cafe', 
+                        desc: '藍色鯨魚主題設計咖啡廳', 
+                        type: 'design',
+                        transport: '近臥佛寺，步行或 Grab',
+                        cost: '約 200 THB',
+                        link: 'https://www.facebook.com/bluewhalebkk/',
+                        map: getMapLink('Blue Whale Cafe')
+                    },
+                    { 
+                        time: '12:00', 
+                        title: '前往芭達雅', 
+                        desc: '包車出發前往春武里 (約 1.5 小時)', 
+                        type: 'transport',
+                        transport: '私人包車',
+                        cost: '包車約 1800-2500 THB',
+                        link: '',
+                        map: getMapLink('Pattaya City')
+                    },
+                    { 
+                        time: '13:30', 
+                        title: 'Harudot Chonburi', 
+                        desc: '與樹共生的流線型建築咖啡廳', 
+                        type: 'coffee',
+                        transport: '包車中途停靠',
+                        cost: '約 200 THB',
+                        link: 'https://www.facebook.com/harudot.chonburi/',
+                        map: getMapLink('Harudot Chonburi by Nana Coffee Roasters')
+                    },
+                    { 
+                        time: '16:30', 
+                        title: '真理寺 (Sanctuary of Truth)', 
+                        desc: '純木結構宏偉建築', 
+                        type: 'photo',
+                        transport: '包車或 Grab',
+                        cost: '門票約 500 THB',
+                        link: 'https://sanctuaryoftruthmuseum.com/',
+                        map: getMapLink('Sanctuary of Truth')
+                    },
+                    { 
+                        time: '19:30', 
+                        title: 'The Glass House Pattaya', 
+                        desc: '海灘景觀餐廳，浪漫海鮮晚餐', 
+                        type: 'food',
+                        transport: 'Grab (芭達雅交通較貴)',
+                        cost: '約 1000-1500 THB',
+                        link: 'https://www.glasshouse-pattaya.com/',
+                        map: getMapLink('The Glass House Pattaya')
+                    }
+                ]
+            },
+            {
+                date: '1/14 (三)',
+                location: '芭達雅 -> 曼谷',
+                stay: '大倉心頤酒店',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '09:00', 
+                        title: '嚴聖佛寺 (Wat Yansangwararam)', 
+                        desc: '大型寺廟群，建築風格多樣', 
+                        type: 'photo',
+                        transport: '包車前往',
+                        cost: '免費 (部分區域收費)',
+                        link: '',
+                        map: getMapLink('Wat Yansangwararam')
+                    },
+                    { 
+                        time: '11:30', 
+                        title: 'The Oxygen Pattaya', 
+                        desc: '玻璃屋熱帶植物網美咖啡廳', 
+                        type: 'coffee',
+                        transport: '包車前往',
+                        cost: '約 300 THB',
+                        link: 'https://www.facebook.com/TheOxygenPattaya/',
+                        map: getMapLink('The Oxygen Pattaya')
+                    },
+                    { 
+                        time: '14:00', 
+                        title: '包車返回曼谷', 
+                        desc: '直達飯店 (約 2 小時)', 
+                        type: 'transport',
+                        transport: '私人包車',
+                        cost: '包車約 2000 THB',
+                        link: '',
+                        map: getMapLink('The Okura Prestige Bangkok')
+                    },
+                    { 
+                        time: '19:30', 
+                        title: 'Baan Suriyasai', 
+                        desc: '精緻泰菜，傳統泰式建築', 
+                        type: 'food',
+                        transport: 'BTS Sala Daeng 或 Grab',
+                        cost: '約 1200 THB',
+                        link: 'https://www.baansuriyasai.com/',
+                        map: getMapLink('Baan Suriyasai')
+                    }
+                ]
+            },
+            {
+                date: '1/15 (四)',
+                location: '曼谷',
+                stay: '大倉心頤酒店',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '10:00', 
+                        title: 'Hands and Heart Cafe', 
+                        desc: '極簡主義黑白設計手沖咖啡', 
+                        type: 'coffee',
+                        transport: 'BTS Thong Lo',
+                        cost: '約 180 THB',
+                        link: 'https://www.facebook.com/handsandheartcoffee/',
+                        map: getMapLink('Hands and Heart Cafe')
+                    },
+                    { 
+                        time: '15:00', 
+                        title: 'Siam Square', 
+                        desc: '暹羅廣場潮流中心，街拍', 
+                        type: 'photo',
+                        transport: 'BTS Siam',
+                        cost: '視購物而定',
+                        link: '',
+                        map: getMapLink('Siam Square')
+                    },
+                    { 
+                        time: '18:30', 
+                        title: 'Petchaburi Soi 5', 
+                        desc: '道地特色小吃體驗 (米粉湯/芒果糯米)', 
+                        type: 'food',
+                        transport: 'BTS Phaya Thai 步行',
+                        cost: '約 100-200 THB',
+                        link: '',
+                        map: getMapLink('Petchaburi Soi 5')
+                    },
+                    { 
+                        time: '20:30', 
+                        title: 'Sky Bar at Lebua', 
+                        desc: '絕美城市夜景高空酒吧', 
+                        type: 'photo',
+                        transport: 'BTS Saphan Taksin + Grab',
+                        cost: '飲料約 800 THB/杯',
+                        link: 'https://lebua.com/sky-bar/',
+                        map: getMapLink('Sky Bar Bangkok')
+                    }
+                ]
+            },
+            {
+                date: '1/16 (五)',
+                location: '曼谷 -> 清邁',
+                stay: 'U Nimman Chiang Mai',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '10:00', 
+                        title: 'La Cabra Bangkok', 
+                        desc: '丹麥精品咖啡，北歐簡約風', 
+                        type: 'coffee',
+                        transport: 'MRT Sam Yan 或 Grab',
+                        cost: '約 180 THB',
+                        link: 'https://www.lacabra.dk/',
+                        map: getMapLink('La Cabra Bangkok')
+                    },
+                    { 
+                        time: '15:05', 
+                        title: '飛往清邁 (CNX)', 
+                        desc: '前往機場 (BKK)', 
+                        type: 'transport',
+                        transport: 'Grab 或 機場快線',
+                        cost: '機票已付',
+                        link: '',
+                        map: getMapLink('Suvarnabhumi Airport')
+                    },
+                    { 
+                        time: '19:30', 
+                        title: 'Khao Soi Mae Sai', 
+                        desc: '晚餐：清邁必吃泰北咖哩麵', 
+                        type: 'food',
+                        transport: 'Grab / 雙條車',
+                        cost: '約 60-100 THB',
+                        link: '',
+                        map: getMapLink('Khao Soi Mae Sai')
+                    }
+                ]
+            },
+            {
+                date: '1/17 (六)',
+                location: '清邁',
+                stay: 'U Nimman Chiang Mai',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '09:00', 
+                        title: '素帖山寺 (Doi Suthep)', 
+                        desc: '金碧輝煌佛塔，俯瞰清邁全景', 
+                        type: 'photo',
+                        transport: '包車 / 雙條車 (清邁大學前搭)',
+                        cost: '車資 100 + 門票 30 + 電梯 20 THB',
+                        link: '',
+                        map: getMapLink('Wat Phra That Doi Suthep')
+                    },
+                    { 
+                        time: '13:00', 
+                        title: 'Graph Cafe', 
+                        desc: '概念設計咖啡，獨特特調', 
+                        type: 'coffee',
+                        transport: '古城區內步行或 Grab',
+                        cost: '約 150 THB',
+                        link: 'https://www.graphcoffee.co/',
+                        map: getMapLink('Graph Cafe Chiang Mai')
+                    },
+                    { 
+                        time: '15:30', 
+                        title: '柴迪隆寺', 
+                        desc: '古城宏偉蘭納遺跡', 
+                        type: 'photo',
+                        transport: '步行',
+                        cost: '門票 50 THB',
+                        link: '',
+                        map: getMapLink('Wat Chedi Luang')
+                    },
+                    { 
+                        time: '19:00', 
+                        title: 'Ginger Farm Kitchen', 
+                        desc: '精緻有機蘭納料理 (One Nimman)', 
+                        type: 'food',
+                        transport: '步行 (就在飯店對面)',
+                        cost: '約 500-800 THB',
+                        link: 'https://www.facebook.com/gingerfarmkitchen/',
+                        map: getMapLink('Ginger Farm Kitchen')
+                    }
+                ]
+            },
+            {
+                date: '1/18 (日)',
+                location: '清邁',
+                stay: 'U Nimman Chiang Mai',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '09:00', 
+                        title: 'Mon Jam (夢境山)', 
+                        desc: '山景、梯田與花海', 
+                        type: 'photo',
+                        transport: '包車前往 (約 1 小時)',
+                        cost: '包車約 1500 THB',
+                        link: '',
+                        map: getMapLink('Mon Jam')
+                    },
+                    { 
+                        time: '12:00', 
+                        title: 'Chom Cafe', 
+                        desc: '熱帶叢林瀑布造景', 
+                        type: 'food',
+                        transport: '包車回程停靠',
+                        cost: '約 300 THB',
+                        link: 'https://www.facebook.com/chomcafeandrestaurant/',
+                        map: getMapLink('Chom Cafe and Restaurant')
+                    },
+                    { 
+                        time: '15:30', 
+                        title: 'No.39 Cafe', 
+                        desc: '池畔小木屋，悠閒網美風', 
+                        type: 'design',
+                        transport: 'Grab',
+                        cost: '約 120 THB',
+                        link: 'https://www.facebook.com/no39cafe/',
+                        map: getMapLink('No.39 Cafe')
+                    },
+                    { 
+                        time: '19:00', 
+                        title: 'Dash! Restaurant', 
+                        desc: '木造老屋溫馨泰菜晚餐', 
+                        type: 'food',
+                        transport: 'Grab',
+                        cost: '約 400-600 THB',
+                        link: 'https://www.facebook.com/DashRestaurantChiangMai/',
+                        map: getMapLink('Dash! Restaurant and Bar')
+                    }
+                ]
+            },
+            {
+                date: '1/19 (一)',
+                location: '清邁 -> 回程',
+                stay: 'N/A',
+                mode: '兩人旅行',
+                events: [
+                    { 
+                        time: '10:00', 
+                        title: 'Ristr8to Lab', 
+                        desc: '世界拉花冠軍店 (Nimman)', 
+                        type: 'coffee',
+                        transport: '步行 (近飯店)',
+                        cost: '約 100 THB',
+                        link: 'https://www.facebook.com/ristr8to/',
+                        map: getMapLink('Ristr8to Lab')
+                    },
+                    { 
+                        time: '14:30', 
+                        title: '前往 CNX 機場', 
+                        desc: '準備搭機', 
+                        type: 'transport',
+                        transport: 'Grab',
+                        cost: '約 200 THB',
+                        link: '',
+                        map: getMapLink('Chiang Mai International Airport')
+                    },
+                    { 
+                        time: '17:35', 
+                        title: '返程航班', 
+                        desc: '華航飛往台北', 
+                        type: 'transport',
+                        transport: '飛機',
+                        cost: '',
+                        link: '',
+                        map: ''
+                    }
+                ]
+            }
+        ];
+
+        // --- Logic & Render Functions ---
+
+        // 1. Render Checklist
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = checklistItems.map((item, index) => `
+                <div class="flex items-start space-x-3 p-3 rounded-lg hover:bg-stone-50 transition border border-transparent hover:border-stone-100 cursor-pointer group" onclick="toggleCheck(${index})">
+                    <div class="flex-shrink-0 mt-0.5">
+                        <div id="check-${index}" class="w-5 h-5 rounded border-2 border-stone-300 flex items-center justify-center transition-all ${item.checked ? 'bg-emerald-500 border-emerald-500' : 'bg-white'}">
+                            <span class="text-white text-xs font-bold ${item.checked ? '' : 'opacity-0'}">✓</span>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium transition-colors ${item.checked ? 'line-through text-stone-400' : 'text-stone-700'}" id="text-${index}">
+                            ${item.text}
+                        </p>
+                        ${item.urgent ? '<span class="inline-block mt-1 px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">儘快確認</span>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleCheck(index) {
+            const item = checklistItems[index];
+            item.checked = !item.checked;
+            
+            const check = document.getElementById(`check-${index}`);
+            const text = document.getElementById(`text-${index}`);
+            const checkSpan = check.querySelector('span');
+
+            if (item.checked) {
+                check.classList.remove('bg-white', 'border-stone-300');
+                check.classList.add('bg-emerald-500', 'border-emerald-500');
+                checkSpan.classList.remove('opacity-0');
+                text.classList.add('line-through', 'text-stone-400');
+                text.classList.remove('text-stone-700');
+            } else {
+                check.classList.add('bg-white', 'border-stone-300');
+                check.classList.remove('bg-emerald-500', 'border-emerald-500');
+                checkSpan.classList.add('opacity-0');
+                text.classList.remove('line-through', 'text-stone-400');
+                text.classList.add('text-stone-700');
+            }
+        }
+
+        // 2. Render Tabs
+        let activeDayIndex = 0;
+
+        function renderTabs() {
+            const container = document.getElementById('date-tabs');
+            container.innerHTML = itineraryData.map((day, index) => `
+                <button 
+                    onclick="switchDay(${index})"
+                    class="flex-shrink-0 px-5 py-2 text-sm font-medium transition-all rounded-full border whitespace-nowrap
+                    ${index === activeDayIndex 
+                        ? 'border-amber-500 bg-amber-500 text-white shadow-md' 
+                        : 'border-stone-200 text-stone-500 bg-white hover:border-amber-300 hover:text-amber-600'}"
+                >
+                    ${day.date}
+                </button>
+            `).join('');
+        }
+
+        function switchDay(index) {
+            activeDayIndex = index;
+            renderTabs();
+            renderDayDetails();
+        }
+
+        // 3. Render Day Details
+        function renderDayDetails() {
+            const day = itineraryData[activeDayIndex];
+            const container = document.getElementById('day-detail-container');
+
+            // Helper for icons
+            const getIcon = (type) => {
+                switch(type) {
+                    case 'coffee': return '☕';
+                    case 'photo': return '📷';
+                    case 'food': return '🍽️';
+                    case 'design': return '🎨';
+                    case 'transport': return '🚕';
+                    default: return '📍';
+                }
+            };
+
+            // Helper for styles
+            const getStyles = (type) => {
+                switch(type) {
+                    case 'coffee': return 'border-amber-200 bg-amber-50 text-amber-900';
+                    case 'photo': return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+                    case 'food': return 'border-rose-200 bg-rose-50 text-rose-900';
+                    case 'design': return 'border-purple-200 bg-purple-50 text-purple-900';
+                    default: return 'border-stone-200 bg-white text-stone-900';
+                }
+            };
+
+            const eventsHtml = day.events.map((event, idx) => `
+                <div class="relative pl-8 py-3 group">
+                    <!-- Line connector -->
+                    <div class="absolute left-[11px] top-0 bottom-0 w-[2px] bg-stone-200 group-first:top-6 group-last:bottom-auto group-last:h-6"></div>
+                    
+                    <!-- Circle Number -->
+                    <div class="absolute left-0 top-6 w-6 h-6 rounded-full border-2 border-white bg-stone-400 flex items-center justify-center z-10 shadow-sm text-[10px] text-white font-bold">
+                        ${idx + 1}
+                    </div>
+                    
+                    <!-- Card -->
+                    <div class="rounded-xl shadow-sm p-4 border ${getStyles(event.type)} transition-all duration-300 hover:shadow-md hover:-translate-y-1 bg-white relative">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-white/60 backdrop-blur-sm">
+                                🕐 ${event.time}
+                            </span>
+                            <span class="text-xl" title="${event.type}">${getIcon(event.type)}</span>
+                        </div>
+                        <h4 class="text-lg font-bold mb-1">${event.title}</h4>
+                        <p class="text-sm opacity-90 leading-relaxed mb-3">${event.desc}</p>
+                        
+                        <!-- Info Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs opacity-80 border-t border-black/5 pt-3 mb-3">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold">🚗 交通:</span> ${event.transport}
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold">💰 預算:</span> ${event.cost}
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex gap-2">
+                            ${event.map ? `
+                                <a href="${event.map}" target="_blank" class="flex-1 text-center py-1.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                                    🗺️ 地圖導航
+                                </a>
+                            ` : ''}
+                            ${event.link ? `
+                                <a href="${event.link}" target="_blank" class="flex-1 text-center py-1.5 rounded-md bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                                    🌐 網站/粉專
+                                </a>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 border border-stone-100 shadow-sm animate-fade-in">
+                    <div class="mb-2 flex flex-col sm:flex-row sm:items-center justify-between border-b border-stone-100 pb-4 gap-4">
+                        <div>
+                            <h3 class="text-2xl font-bold text-stone-800 flex items-center gap-2">
+                                📍 ${day.location}
+                            </h3>
+                            <p class="text-sm text-stone-500 mt-1 flex items-center gap-1">
+                                🏨 住宿: <span class="font-medium text-stone-700">${day.stay}</span>
+                            </p>
+                        </div>
+                        <span class="self-start sm:self-center px-4 py-1.5 bg-stone-800 text-stone-100 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm">
+                            ${day.mode}
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-0 relative mt-4">
+                        ${eventsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Chart Initialization ---
+        function initChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: budgetData.labels,
+                    datasets: [{
+                        data: budgetData.data,
+                        backgroundColor: budgetData.colors,
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    family: "'Noto Sans TC', sans-serif",
+                                    size: 11
+                                },
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(68, 64, 60, 0.9)',
+                            padding: 12,
+                            cornerRadius: 8,
+                            titleFont: { family: "'Noto Sans TC', sans-serif" },
+                            bodyFont: { family: "'Noto Sans TC', sans-serif" },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    if (context.parsed !== null) label += context.parsed.toLocaleString() + ' THB';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            renderChecklist();
+            renderTabs();
+            renderDayDetails();
+        });
+    </script>
+</body>
+</html>
+{
+  "name": "泰國之旅 2025",
+  "short_name": "ThaiTrip",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#10b981",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
+const CACHE_NAME = 'thai-trip-v1';
+const ASSETS_TO_CACHE = [
+  './index.html',
+  './manifest.json',
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/chart.js',
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap'
+];
+
+// 安裝 Service Worker 並快取檔案
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+  );
+});
+
+// 攔截請求：有快取就用快取，沒有就上網抓
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request)
+      .then((response) => response || fetch(event.request))
+  );
+});
